@@ -27,9 +27,10 @@
             
             /*h1, h2, p { margin: 0;}*/
 
-            .page{
-                display: flex; min-width: 100vh;
-            }
+            .page {
+    display: flex;
+    min-height: 100vh;
+}
 
             .sidebar{
                 flex: 0 0 260px;
@@ -179,10 +180,10 @@
             .list-top input{width: 20px; height: 20px; accent-color: rgb(59, 32, 24);}
 
             .cards {
-                display: grid;
-                grid-template-columns: auto-fill, minmax(240px, 1fr);
-                gap: 20px;
-            }
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: 20px;
+}
 
             .card{
                 padding: 22px;
@@ -218,4 +219,3 @@
             .card.done {background: rgb(241, 220, 196);}
             .card.done .state, .card.done .bar {background: rgb(223, 197, 168);}
             .card.done .bar div {background: rgb(160, 132, 104);}
-

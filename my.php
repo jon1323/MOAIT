@@ -43,123 +43,172 @@ $myPosts = $stmt->fetchAll();
 
     <link rel="stylesheet" href="css/style.css">
 
-    <style>
-        body {
-            background: #fff0dc;
-            color: #44251b;
-            font-family: Arial, sans-serif;
-        }
-
-        main {
-            max-width: 900px;
-            margin: 40px auto;
-            padding: 30px;
-        }
-
-        .post-card {
-            background: #fffaf0;
-            padding: 25px;
-            margin-bottom: 20px;
-            border-radius: 18px;
-        }
-
-        .post-card a {
-            color: #44251b;
-            font-weight: bold;
-        }
-
-        .status {
-            display: inline-block;
-            padding: 6px 12px;
-            background: #ffdbb2;
-            border-radius: 20px;
-        }
-    </style>
 </head>
 
 <body>
 
-<header>
-    <h1>모아잇</h1>
-    <a href="index.php">홈으로</a>
-    <a href="logout.php">로그아웃</a>
-</header>
+<div class="page">
 
-<main>
+    <!-- 왼쪽 사이드바 -->
+    <aside class="sidebar">
 
-    <h2>내가 참여한 글</h2>
+        <div class="logo">
+            모아잇
+        </div>
 
-    <p>
-        <?php
-        echo htmlspecialchars(
-            $_SESSION["nickname"] ?? "회원",
-            ENT_QUOTES,
-            "UTF-8"
-        );
-        ?> 님의 참여 내역입니다.
-    </p>
+        <div class="login-box">
+            <p>
+                <?php
+                echo htmlspecialchars(
+                    $_SESSION["nickname"] ?? "회원",
+                    ENT_QUOTES,
+                    "UTF-8"
+                );
+                ?> 님 환영합니다.
+            </p>
 
-    <?php if (count($myPosts) === 0): ?>
+            <div class="login-buttons">
+                <a href="my.php" class="dark">마이페이지</a>
+                <a href="logout.php">로그아웃</a>
+            </div>
+        </div>
 
-        <p>아직 참여한 모집글이 없습니다.</p>
+        <nav class="menu">
 
-    <?php else: ?>
+            <h2>MENU</h2>
 
-        <?php foreach ($myPosts as $post): ?>
+            <a href="index.php">모집글 목록</a>
+            <a href="write.php">모집글 작성</a>
 
-            <?php
-            $currentPeople = (int)$post["current_people"];
-            $capacity = (int)$post["capacity"];
+        </nav>
 
-            $isClosed =
-                $currentPeople >= $capacity ||
-                strtotime($post["deadline"]) <= time();
-            ?>
+        <nav class="menu my">
 
-            <div class="post-card">
+            <h2>MY PAGE</h2>
 
+            <a href="my.php" class="active">내가 참여한 글</a>
+
+        </nav>
+
+    </aside>
+
+
+    <!-- 오른쪽 콘텐츠 -->
+    <div class="content">
+
+        <section class="banner">
+
+            <div>
+                <h1>나의 참여 내역</h1>
                 <p>
-                    <?php echo htmlspecialchars($post["category"]); ?>
+                    내가 참여하고 있는 스터디와 공모전을 확인해 보세요.
                 </p>
-
-                <h3>
-                    <?php echo htmlspecialchars($post["title"]); ?>
-                </h3>
-
-                <p>
-                    작성자:
-                    <?php echo htmlspecialchars($post["nickname"]); ?>
-                </p>
-
-                <p>
-                    참여 인원:
-                    <?php echo $currentPeople; ?>
-                    /
-                    <?php echo $capacity; ?>명
-                </p>
-
-                <p>
-                    마감 날짜:
-                    <?php echo htmlspecialchars($post["deadline"]); ?>
-                </p>
-
-                <p>
-                    <span class="status">
-                        <?php echo $isClosed ? "모집 완료" : "모집 중"; ?>
-                    </span>
-                </p>
-
-                <a href="view.php?id=<?php echo (int)$post["post_id"]; ?>">
-                    게시글 상세 보기
-                </a>
-
             </div>
 
-        <?php endforeach; ?>
+        </section>
 
-    <?php endif; ?>
 
-</main>
+        <main>
+
+            <div class="list-top">
+                <h2>내가 참여한 글</h2>
+            </div>
+
+            <?php if (count($myPosts) === 0): ?>
+
+                <p>아직 참여한 모집글이 없습니다.</p>
+
+            <?php else: ?>
+
+                <div class="cards">
+
+                    <?php foreach ($myPosts as $post): ?>
+
+                        <?php
+                        $currentPeople = (int)$post["current_people"];
+                        $capacity = (int)$post["capacity"];
+
+                        $isClosed =
+                            $currentPeople >= $capacity ||
+                            strtotime($post["deadline"]) <= time();
+
+                        $percentage = $capacity > 0
+                            ? min(100, ($currentPeople / $capacity) * 100)
+                            : 0;
+                        ?>
+
+                        <div class="card <?php echo $isClosed ? 'done' : ''; ?>">
+
+                            <div class="card-row">
+
+                                <span>
+                                    <?php echo htmlspecialchars(
+                                        $post["category"],
+                                        ENT_QUOTES,
+                                        "UTF-8"
+                                    ); ?>
+                                </span>
+
+                                <span class="state">
+                                    <?php echo $isClosed ? "모집 완료" : "모집 중"; ?>
+                                </span>
+
+                            </div>
+
+                            <div class="title">
+                                <?php echo htmlspecialchars(
+                                    $post["title"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ); ?>
+                            </div>
+
+                            <p>
+                                작성자:
+                                <?php echo htmlspecialchars(
+                                    $post["nickname"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ); ?>
+                            </p>
+
+                            <p>
+                                참여 인원:
+                                <?php echo $currentPeople; ?>
+                                /
+                                <?php echo $capacity; ?>명
+                            </p>
+
+                            <div class="bar">
+                                <div style="width: <?php echo $percentage; ?>%;"></div>
+                            </div>
+
+                            <p>
+                                마감 날짜:
+                                <?php echo htmlspecialchars(
+                                    $post["deadline"],
+                                    ENT_QUOTES,
+                                    "UTF-8"
+                                ); ?>
+                            </p>
+
+                            <a href="view.php?id=<?php echo (int)$post["post_id"]; ?>">
+                                게시글 상세 보기 →
+                            </a>
+
+                        </div>
+
+                    <?php endforeach; ?>
+
+                </div>
+
+            <?php endif; ?>
+
+        </main>
+
+    </div>
+
+</div>
 
 </body>
 </html>

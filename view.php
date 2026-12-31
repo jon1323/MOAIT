@@ -1,3 +1,4 @@
+
 <?php
 session_start();
 require_once "includes/db.php";
@@ -28,12 +29,14 @@ if (!$post) {
     exit("게시글을 찾을 수 없습니다.");
 }
 
+// 모집 현황 계산
 $currentPeople = (int)$post["current_people"];
 $capacity = (int)$post["capacity"];
 
 $isLoggedIn = isset($_SESSION["user_id"]);
 $isApplied = false;
 
+// 현재 로그인한 회원의 참여 여부 확인
 if ($isLoggedIn) {
     $stmt = $pdo->prepare(
         "SELECT COUNT(*)
@@ -49,9 +52,15 @@ if ($isLoggedIn) {
     $isApplied = (int)$stmt->fetchColumn() > 0;
 }
 
+// 모집 마감 여부 확인
 $isExpired = strtotime($post["deadline"]) <= time();
 $isFull = $currentPeople >= $capacity;
 $isClosed = $isExpired || $isFull;
+
+// 모집 인원 진행률
+$percentage = $capacity > 0
+    ? min(100, ($currentPeople / $capacity) * 100)
+    : 0;
 
 ?>
 
@@ -60,146 +69,412 @@ $isClosed = $isExpired || $isFull;
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>모집글 상세 - 모아잇</title>
 
     <link rel="stylesheet" href="css/style.css">
 
     <style>
-        body {
-            background: #fff0dc;
-            color: #44251b;
-            font-family: Arial, sans-serif;
+        /* 게시글 상세 페이지 */
+
+        .detail-card {
+            padding: 28px;
+            background: rgb(255, 249, 240);
+            border-radius: 28px;
         }
 
-        main {
-            max-width: 800px;
-            margin: 50px auto;
-            padding: 30px;
-            background: #fffaf0;
-            border-radius: 20px;
+        .detail-title {
+            margin: 22px 0;
+            font-size: 30px;
+            line-height: 1.4;
         }
 
-        .info {
-            margin: 15px 0;
+        .detail-info {
+            margin: 16px 0;
+            font-size: 16px;
         }
 
-        button {
-            padding: 12px 25px;
-            border: none;
-            border-radius: 10px;
-            background: #44251b;
-            color: white;
-            cursor: pointer;
+        .detail-content {
+            min-height: 120px;
+            padding: 20px;
+            margin: 20px 0;
+            background: rgb(255, 234, 209);
+            border-radius: 18px;
+            line-height: 1.8;
+            overflow-wrap: anywhere;
+        }
+
+        .detail-card hr {
+            border: 0;
+            border-top: 2px solid rgb(255, 217, 176);
+            margin: 25px 0;
+        }
+
+        .detail-actions {
+            margin-top: 28px;
+        }
+
+        .detail-actions button,
+        .action-button {
+            display: inline-block;
+            padding: 14px 28px;
+            background: rgb(59, 32, 24);
+            color: rgb(255, 244, 227);
+            border-radius: 14px;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .detail-actions button:hover,
+        .action-button:hover {
+            background: rgb(122, 90, 69);
         }
 
         .message {
-            color: #e87932;
-            font-weight: bold;
+            color: rgb(232, 121, 50);
+            font-weight: 700;
+            margin: 20px 0;
+        }
+
+        @media (max-width: 700px) {
+            .page {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                flex-basis: auto;
+            }
+
+            .detail-title {
+                font-size: 23px;
+            }
         }
     </style>
+
 </head>
 
 <body>
 
-<header>
-    <h1>모아잇</h1>
-    <a href="index.php">홈으로</a>
-    <a href="my.php">마이페이지</a>
-</header>
+<div class="page">
 
-<main>
+    <!-- 왼쪽 사이드바 -->
+    <aside class="sidebar">
 
-    <p><?php echo htmlspecialchars($post["category"]); ?></p>
+        <div class="logo">
+            모아잇
+        </div>
 
-    <h2><?php echo htmlspecialchars($post["title"]); ?></h2>
+        <div class="login-box">
 
-    <p class="info">
-        작성자:
-        <?php echo htmlspecialchars($post["nickname"]); ?>
-    </p>
+            <?php if ($isLoggedIn): ?>
 
-    <hr>
+                <p>
+                    <?php
+                    echo htmlspecialchars(
+                        $_SESSION["nickname"] ?? "회원",
+                        ENT_QUOTES,
+                        "UTF-8"
+                    );
+                    ?> 님 환영합니다.
+                </p>
 
-    <p>
-        <?php
-        echo nl2br(
-            htmlspecialchars($post["content"], ENT_QUOTES, "UTF-8")
-        );
-        ?>
-    </p>
+                <div class="login-buttons">
+                    <a href="my.php" class="dark">마이페이지</a>
+                    <a href="logout.php">로그아웃</a>
+                </div>
 
-    <hr>
+            <?php else: ?>
 
-    <h3>모집 현황</h3>
+                <p>모아잇에 오신 것을 환영합니다.</p>
 
-    <p class="info">
-        참여 인원:
-        <strong>
-            <?php echo $currentPeople; ?> /
-            <?php echo $capacity; ?>명
-        </strong>
-    </p>
+                <div class="login-buttons">
+                    <a href="login.php" class="dark">로그인</a>
+                    <a href="join.php">회원가입</a>
+                </div>
 
-    <p class="info">
-        마감 날짜:
-        <?php echo htmlspecialchars($post["deadline"]); ?>
-    </p>
+            <?php endif; ?>
 
-    <p class="info">
-        모집 상태:
-        <?php if ($isClosed): ?>
-            <strong>모집 완료</strong>
-        <?php else: ?>
-            <strong>모집 중</strong>
-        <?php endif; ?>
-    </p>
+        </div>
 
-    <?php if (isset($_GET["message"])): ?>
-        <p class="message">
-            <?php
-            echo htmlspecialchars(
-                $_GET["message"],
-                ENT_QUOTES,
-                "UTF-8"
-            );
-            ?>
-        </p>
-    <?php endif; ?>
+        <nav class="menu">
 
-    <?php if (!$isLoggedIn): ?>
+            <h2>MENU</h2>
 
-        <p>참여하려면 로그인이 필요합니다.</p>
-        <a href="login.php">로그인하기</a>
+            <a href="index.php">모집글 목록</a>
+            <a href="write.php">모집글 작성</a>
 
-    <?php elseif ($isApplied): ?>
+        </nav>
 
-        <form action="process/apply_process.php" method="POST">
-            <input type="hidden" name="post_id"
-                   value="<?php echo $postId; ?>">
+        <nav class="menu my">
 
-            <input type="hidden" name="action" value="cancel">
+            <h2>MY PAGE</h2>
 
-            <button type="submit">참여 취소</button>
-        </form>
+            <a href="my.php">내가 참여한 글</a>
 
-    <?php elseif (!$isClosed): ?>
+        </nav>
 
-        <form action="process/apply_process.php" method="POST">
-            <input type="hidden" name="post_id"
-                   value="<?php echo $postId; ?>">
+    </aside>
 
-            <input type="hidden" name="action" value="apply">
 
-            <button type="submit">참여 신청</button>
-        </form>
+    <!-- 오른쪽 콘텐츠 -->
+    <div class="content">
 
-    <?php else: ?>
+        <!-- 상단 배너 -->
+        <section class="banner">
 
-        <p>모집이 마감되었습니다.</p>
+            <div>
+                <h1>모집글 상세</h1>
 
-    <?php endif; ?>
+                <p>
+                    관심 있는 모집글을 확인하고
+                    함께할 팀에 참여해 보세요.
+                </p>
+            </div>
 
-</main>
+        </section>
+
+
+        <!-- 게시글 내용 -->
+        <main>
+
+            <div class="list-top">
+
+                <h2>게시글 정보</h2>
+
+                <a href="index.php">
+                    ← 모집글 목록
+                </a>
+
+            </div>
+
+
+            <div class="detail-card">
+
+                <!-- 카테고리 및 모집 상태 -->
+                <div class="card-row">
+
+                    <span>
+                        <?php
+                        echo htmlspecialchars(
+                            $post["category"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        );
+                        ?>
+                    </span>
+
+                    <span class="state">
+                        <?php echo $isClosed ? "모집 완료" : "모집 중"; ?>
+                    </span>
+
+                </div>
+
+
+                <!-- 게시글 제목 -->
+                <h2 class="detail-title">
+
+                    <?php
+                    echo htmlspecialchars(
+                        $post["title"],
+                        ENT_QUOTES,
+                        "UTF-8"
+                    );
+                    ?>
+
+                </h2>
+
+
+                <!-- 작성자 -->
+                <p class="detail-info">
+
+                    작성자:
+
+                    <?php
+                    echo htmlspecialchars(
+                        $post["nickname"],
+                        ENT_QUOTES,
+                        "UTF-8"
+                    );
+                    ?>
+
+                </p>
+
+
+                <hr>
+
+
+                <!-- 게시글 내용 -->
+                <div class="detail-content">
+
+                    <?php
+                    echo nl2br(
+                        htmlspecialchars(
+                            $post["content"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        )
+                    );
+                    ?>
+
+                </div>
+
+
+                <hr>
+
+
+                <!-- 모집 현황 -->
+                <h3>모집 현황</h3>
+
+                <p class="detail-info">
+
+                    참여 인원:
+
+                    <strong>
+                        <?php echo $currentPeople; ?>
+                        /
+                        <?php echo $capacity; ?>명
+                    </strong>
+
+                </p>
+
+
+                <!-- 모집 진행률 -->
+                <div class="bar">
+
+                    <div style="width: <?php echo $percentage; ?>%;"></div>
+
+                </div>
+
+
+                <!-- 마감 날짜 -->
+                <p class="detail-info">
+
+                    마감 날짜:
+
+                    <?php
+                    echo htmlspecialchars(
+                        $post["deadline"],
+                        ENT_QUOTES,
+                        "UTF-8"
+                    );
+                    ?>
+
+                </p>
+
+
+                <!-- 모집 상태 -->
+                <p class="detail-info">
+
+                    모집 상태:
+
+                    <strong>
+                        <?php echo $isClosed ? "모집 완료" : "모집 중"; ?>
+                    </strong>
+
+                </p>
+
+
+                <!-- 처리 결과 메시지 -->
+                <?php if (isset($_GET["message"])): ?>
+
+                    <p class="message">
+
+                        <?php
+                        echo htmlspecialchars(
+                            $_GET["message"],
+                            ENT_QUOTES,
+                            "UTF-8"
+                        );
+                        ?>
+
+                    </p>
+
+                <?php endif; ?>
+
+
+                <!-- 참여 신청 및 취소 -->
+                <div class="detail-actions">
+
+                    <?php if (!$isLoggedIn): ?>
+
+                        <p>
+                            참여하려면 로그인이 필요합니다.
+                        </p>
+
+                        <a href="login.php" class="action-button">
+                            로그인하기
+                        </a>
+
+
+                    <?php elseif ($isApplied): ?>
+
+                        <form
+                            action="process/apply_process.php"
+                            method="POST"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="post_id"
+                                value="<?php echo $postId; ?>"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="action"
+                                value="cancel"
+                            >
+
+                            <button type="submit">
+                                참여 취소
+                            </button>
+
+                        </form>
+
+
+                    <?php elseif (!$isClosed): ?>
+
+                        <form
+                            action="process/apply_process.php"
+                            method="POST"
+                        >
+
+                            <input
+                                type="hidden"
+                                name="post_id"
+                                value="<?php echo $postId; ?>"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="action"
+                                value="apply"
+                            >
+
+                            <button type="submit">
+                                참여 신청
+                            </button>
+
+                        </form>
+
+
+                    <?php else: ?>
+
+                        <p>
+                            모집이 마감되었습니다.
+                        </p>
+
+                    <?php endif; ?>
+
+                </div>
+
+            </div>
+
+        </main>
+
+    </div>
+
+</div>
 
 </body>
 </html>
